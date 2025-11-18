@@ -11,6 +11,7 @@ class SubjectService with ChangeNotifier {
   bool _isLoading = false;
   bool get isLoading => _isLoading;
 
+
   // Helper for showing SnackBars
   void _showMessage(BuildContext context, String msg) {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));

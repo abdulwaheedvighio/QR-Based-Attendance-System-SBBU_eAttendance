@@ -1,13 +1,13 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import 'package:sbbu_e_attendance/src/common/widgets/custom_text_widget.dart';
 import 'package:sbbu_e_attendance/src/service/department_service.dart';
 import 'package:sbbu_e_attendance/src/utils/constants/colors.dart' show AppColors;
 import 'package:sbbu_e_attendance/src/views/screens/admin/add_student/student_management_screen.dart';
-import 'package:sbbu_e_attendance/src/views/screens/admin/add_teacher/add_teacher_screen.dart';
 import 'package:sbbu_e_attendance/src/views/screens/admin/add_teacher/teacher_management_screen.dart';
+import 'package:sbbu_e_attendance/src/views/screens/admin/admin_announcement_screen.dart';
+import 'package:sbbu_e_attendance/src/views/screens/admin/attendance_report/student_attendance_report.dart';
 import 'package:sbbu_e_attendance/src/views/screens/admin/manage_department_screen/manage_department_screen.dart';
 import 'package:sbbu_e_attendance/src/views/screens/admin/semester/semester_management_screen.dart';
 import 'package:sbbu_e_attendance/src/views/screens/admin/subjects/add_subjects_screen.dart';
@@ -72,7 +72,13 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                           icon: Icons.school,
                           label: "Teachers",
                           onTab: () {
-                            Navigator.pushNamed(context, TeacherManagementScreen.routeName);
+                            Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                    builder: (context)=>TeacherManagementScreen(),
+                                ),
+                            );
+                            //Navigator.pushNamed(context, TeacherManagementScreen.routeName);
                             //Get.to(() => const ManageTeachersScreen());
                           },
                         ),
@@ -83,7 +89,13 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                           icon: Icons.people,
                           label: "Students",
                           onTab: () {
-                            Navigator.pushNamed(context, StudentManagementScreen.routeName);
+                            Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                    builder: (context)=>StudentManagementScreen(),
+                                ),
+                            );
+                            //Navigator.pushNamed(context, StudentManagementScreen.routeName);
 
                             //Get.to(() => const ManageStudentsScreen());
                           },
@@ -95,6 +107,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                           icon: Icons.bar_chart,
                           label: "Reports",
                           onTab: () {
+                            Navigator.push(context, MaterialPageRoute(builder: (context)=> AdminAttendanceReportScreen()));
                             //Get.to(() => const AdminReportsScreen());
                           },
                         ),
@@ -114,7 +127,13 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                           label: "Subjects",
                           onTab: () {
                            // Get.to(() => const AdminAnnouncementScreen());
-                            Navigator.pushNamed(context, SubjectsManagementScreen.routeName);
+                            //Navigator.pushNamed(context, SubjectsManagementScreen.routeName);
+                            Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                    builder: (context) => SubjectsManagementScreen(),
+                                ),
+                            );
                           },
                         ),
                       ),
@@ -124,22 +143,31 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                           icon: Icons.chat,
                           label: "Semester",
                           onTab: () {
+                            Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                    builder: (context)=>SemesterManagementScreen(),
+                                ),
+                            );
                            // Get.to(() => const AdminChatScreen());
-                            Navigator.pushNamed(context, SemesterManagementScreen.routeName);
+                           // Navigator.pushNamed(context, SemesterManagementScreen.routeName);
                           },
                         ),
                       ),
                       Expanded(
                         child: _buildActionButton(
                           context: context,
-                          icon: Icons.settings,
+                          icon: Icons.campaign, // 📣 Better announcement icon
                           label: "Announcement",
                           onTab: () {
-                            // Admin Settings
-
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(builder: (context) => AdminAnnouncementScreen()),
+                            );
                           },
                         ),
                       ),
+
                     ],
                   ),
 
@@ -153,31 +181,37 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                           icon: Icons.apartment,
                           label: "Departments",
                           onTab: () {
-                            Navigator.pushNamed(context, ManageDepartmentScreen.routeName);
+                            Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                    builder: (context)=> ManageDepartmentScreen(),
+                                ),
+                            );
+                           // Navigator.pushNamed(context, ManageDepartmentScreen.routeName);
                           },
                         ),
 
                       ),
-                      Expanded(
-                        child: _buildActionButton(
-                          context: context,
-                          icon: Icons.chat,
-                          label: "Chat",
-                          onTab: () {
-                            // Get.to(() => const AdminChatScreen());
-                          },
-                        ),
-                      ),
-                      Expanded(
-                        child: _buildActionButton(
-                          context: context,
-                          icon: Icons.settings,
-                          label: "Settings",
-                          onTab: () {
-                            // Admin Settings
-                          },
-                        ),
-                      ),
+                      // Expanded(
+                      //   child: _buildActionButton(
+                      //     context: context,
+                      //     icon: Icons.chat,
+                      //     label: "Chat",
+                      //     onTab: () {
+                      //       // Get.to(() => const AdminChatScreen());
+                      //     },
+                      //   ),
+                      // ),
+                      // Expanded(
+                      //   child: _buildActionButton(
+                      //     context: context,
+                      //     icon: Icons.settings,
+                      //     label: "Settings",
+                      //     onTab: () {
+                      //       // Admin Settings
+                      //     },
+                      //   ),
+                      // ),
                     ],
                   ),
                 ],

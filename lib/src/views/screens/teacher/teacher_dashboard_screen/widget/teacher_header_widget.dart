@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import 'package:sbbu_e_attendance/src/common/widgets/custom_text_widget.dart';
 import 'package:sbbu_e_attendance/src/provider/user_detail_provider.dart';
 import 'package:sbbu_e_attendance/src/utils/constants/colors.dart';
+import 'package:sbbu_e_attendance/src/views/screens/admin/announcement_screen.dart';
 
 
 class TeacherHeaderWidget extends StatefulWidget {
@@ -108,10 +109,15 @@ class _TeacherHeaderWidgetState extends State<TeacherHeaderWidget> {
                 ],
               ),
               // 🔹 Settings Icon
-              CircleAvatar(
-                radius: 20,
-                backgroundColor: Colors.white24,
-                child: const Icon(Icons.settings, color: Colors.white),
+              GestureDetector(
+                onTap: (){
+                  Navigator.push(context, MaterialPageRoute(builder: (context)=> AnnouncementListScreen()));
+                },
+                child: CircleAvatar(
+                  radius: 20,
+                  backgroundColor: Colors.white24,
+                  child: const Icon(Icons.notifications_sharp, color: Colors.white),
+                ),
               ),
             ],
           ),

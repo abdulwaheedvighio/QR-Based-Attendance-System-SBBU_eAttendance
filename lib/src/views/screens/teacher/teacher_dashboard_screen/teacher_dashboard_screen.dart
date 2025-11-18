@@ -1,9 +1,12 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
+import 'package:iconsax/iconsax.dart';
 import 'package:sbbu_e_attendance/src/common/widgets/custom_text_widget.dart';
 import 'package:sbbu_e_attendance/src/utils/constants/colors.dart';
+import 'package:sbbu_e_attendance/src/views/screens/admin/announcement_screen.dart';
 import 'package:sbbu_e_attendance/src/views/screens/student/attendance_screen/attendance_screen.dart';
+import 'package:sbbu_e_attendance/src/views/screens/teacher/chat/student_list_screen/student_list_screen.dart';
+import 'package:sbbu_e_attendance/src/views/screens/teacher/classes/teacher_classes_screen.dart';
 import 'package:sbbu_e_attendance/src/views/screens/teacher/qr_code_generate/teacher_qr_code_generate_screen.dart';
 import 'package:sbbu_e_attendance/src/views/screens/teacher/teacher_dashboard_screen/widget/teacher_header_widget.dart';
 
@@ -66,23 +69,36 @@ class _TeacherDashboardScreenState extends State<TeacherDashboardScreen> {
                         context: context,
                         icon: Icons.group,
                         label: "Classes",
-                        onTab: () {},
+                        onTab: () {
+                          Navigator.push(context, MaterialPageRoute(builder: (context)=> TeacherClassesTimetableScreen()));
+                        },
                       ),
                       _buildActionButton(
                         context: context,
                         icon: Icons.qr_code,
                         label: "QR-Code",
                         onTab: () {
-                          Navigator.pushNamed(
-                              context, QRCodeGeneratorScreen.routeName);
+                          Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                  builder: (context)
+                                  => QRCodeGeneratorScreen()));
                         },
                       ),
                       _buildActionButton(
                         context: context,
-                        icon: Icons.bar_chart,
-                        label: "Reports",
-                        onTab: () {},
+                        icon: Iconsax.notification, // ✅ Iconsax notification icon
+                        label: "Notification",     // ✅ Better label for notifications
+                        onTab: () {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (context) => AnnouncementListScreen(),
+                            ),
+                          );
+                        },
                       ),
+
                     ],
                   ),
 
@@ -96,23 +112,41 @@ class _TeacherDashboardScreenState extends State<TeacherDashboardScreen> {
                     children: [
                       _buildActionButton(
                         context: context,
-                        icon: Icons.announcement_outlined,
-                        label: "Notice",
+                        icon: Iconsax.calendar_tick, // ✅ Iconsax icon for attendance
+                        label: "Attendance",    // ✅ Better label instead of just "Attendance"
                         onTab: () {
-                          Navigator.push(context, MaterialPageRoute(builder: (context)=> AttendanceTableScreen()));
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (context) => AttendanceTableScreen(),
+                            ),
+                          );
                         },
                       ),
                       _buildActionButton(
                         context: context,
                         icon: Icons.chat_bubble_outline,
                         label: "Chat",
-                        onTab: () {},
+                        onTab: () {
+                          Navigator.push(context, MaterialPageRoute(builder: (context)=> StudentListScreen()));
+                         // Navigator.pushNamed(context, StudentListScreen.routeName);
+                        },
                       ),
                       _buildActionButton(
                         context: context,
                         icon: Icons.settings,
                         label: "Settings",
-                        onTab: () {},
+                        onTab: () {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                                backgroundColor: AppColors.primary,
+                                content: CustomTextWidget(
+                                  text: "Coming Soon",
+                                  color: AppColors.darkTextPrimary,
+                                ),
+                            ),
+                          );
+                        },
                       ),
                     ],
                   ),

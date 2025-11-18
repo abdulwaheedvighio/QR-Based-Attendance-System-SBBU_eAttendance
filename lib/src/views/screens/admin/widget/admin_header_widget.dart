@@ -4,6 +4,9 @@ import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import 'package:sbbu_e_attendance/src/common/widgets/custom_text_widget.dart';
 import 'package:sbbu_e_attendance/src/provider/user_detail_provider.dart';
+import 'package:sbbu_e_attendance/src/service/attendance_service.dart';
+import 'package:sbbu_e_attendance/src/service/auth_service.dart';
+import 'package:sbbu_e_attendance/src/service/subjects_service.dart';
 import 'package:sbbu_e_attendance/src/utils/constants/colors.dart';
 
 class AdminHeaderWidget extends StatefulWidget {
@@ -19,25 +22,57 @@ class _AdminHeaderWidgetState extends State<AdminHeaderWidget> {
   late DateTime now;
   late Timer timer;
 
-  // ✅ Dummy data
-  final String dummyProfileImage =
-      "https://www.pngall.com/wp-content/uploads/5/Profile-PNG-File.png";
-  final String adminName = "Dr. Abdul Waheed";
-  final int totalTeachers = 12;
-  final int totalStudents = 250;
-  final int totalClasses = 35;
+  int totalTeachers = 0;
+  int totalStudents = 0;
+  int totalClasses = 0;
 
   @override
   void initState() {
     super.initState();
     now = DateTime.now();
 
-    // ⏰ Live clock update
+    // ⏰ Live clock
     timer = Timer.periodic(const Duration(seconds: 1), (_) {
       setState(() {
         now = DateTime.now();
       });
     });
+
+    // 📡 Fetch teacher and student count using AuthService
+    fetchCounts();
+  }
+
+  Future<void> fetchCounts() async {
+    final authService = Provider.of<AuthService>(context, listen: false);
+    final subjectService = Provider.of<SubjectService>(context,listen: false);
+    try {
+      // ✅ Teachers
+      final teacherModel = await authService.getAllTeachers(context);
+      if (teacherModel != null) {
+        setState(() {
+          totalTeachers = teacherModel.teachers?.length ?? 0;
+        });
+      }
+
+      final subjectList = await subjectService.getAllSubjects(context);
+      if (subjectList != null) {
+        setState(() {
+          totalClasses = subjectList.length; // direct list ka length
+        });
+      }
+
+
+
+      // ✅ Students
+      final studentModel = await authService.getAllStudents(context);
+      if (studentModel != null) {
+        setState(() {
+          totalStudents = studentModel.students?.length ?? 0;
+        });
+      }
+    } catch (e) {
+      debugPrint("Error fetching counts via AuthService: $e");
+    }
   }
 
   @override
@@ -50,18 +85,16 @@ class _AdminHeaderWidgetState extends State<AdminHeaderWidget> {
   Widget build(BuildContext context) {
     final screenWidth = MediaQuery.of(context).size.width;
     final userProvider = Provider.of<UserDetailProvider>(context);
+
     return Stack(
       clipBehavior: Clip.none,
       children: [
-        // 🔹 Gradient Header
+        // 🔹 Header Gradient
         Container(
           height: 200,
           decoration: BoxDecoration(
             gradient: LinearGradient(
-              colors: [
-                AppColors.primary,
-                AppColors.darkBackground,
-              ],
+              colors: [AppColors.primary, AppColors.darkBackground],
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
             ),
@@ -74,17 +107,18 @@ class _AdminHeaderWidgetState extends State<AdminHeaderWidget> {
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              // ✅ Prevent overflow by wrapping in Flexible
               Flexible(
                 child: Row(
                   children: [
                     CircleAvatar(
                       radius: 30,
-                      backgroundImage: userProvider.user!.profileImage != null && userProvider.user!.profileImage!.isNotEmpty
+                      backgroundImage: userProvider.user?.profileImage != null &&
+                          userProvider.user!.profileImage!.isNotEmpty
                           ? NetworkImage(userProvider.user!.profileImage!)
-                          : null, // agar image nahi, to null
-                      child: userProvider.user!.profileImage == null || userProvider.user!.profileImage!.isEmpty
-                          ? Icon(Icons.person, size: 30)
+                          : null,
+                      child: userProvider.user?.profileImage == null ||
+                          userProvider.user!.profileImage!.isEmpty
+                          ? const Icon(Icons.person, size: 30)
                           : null,
                     ),
                     const SizedBox(width: 12),
@@ -94,19 +128,15 @@ class _AdminHeaderWidgetState extends State<AdminHeaderWidget> {
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
                           CustomTextWidget(
-                            text: "Admin, ${userProvider.user!.name}",
+                            text: "Admin, ${userProvider.user?.name ?? 'Admin'}",
                             fontSize: screenWidth * 0.038,
                             fontWeight: FontWeight.w600,
                             color: Colors.white,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
                           ),
                           CustomTextWidget(
                             text: "SBBU Management Panel",
                             fontSize: screenWidth * 0.032,
                             color: Colors.white70,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
                           ),
                         ],
                       ),
@@ -114,17 +144,16 @@ class _AdminHeaderWidgetState extends State<AdminHeaderWidget> {
                   ],
                 ),
               ),
-              const SizedBox(width: 8),
-              CircleAvatar(
+              const CircleAvatar(
                 radius: 20,
                 backgroundColor: Colors.white24,
-                child: const Icon(Icons.settings, color: Colors.white),
+                child: Icon(Icons.settings, color: Colors.white),
               ),
             ],
           ),
         ),
 
-        // 🔹 Dashboard Stats
+        // 🔹 Stats Box
         Positioned(
           top: 140,
           left: 16,
@@ -133,7 +162,7 @@ class _AdminHeaderWidgetState extends State<AdminHeaderWidget> {
             padding: const EdgeInsets.all(20),
             decoration: BoxDecoration(
               color: widget.isDark ? AppColors.darkCard : Colors.white,
-              borderRadius: BorderRadius.circular(8.0),
+              borderRadius: BorderRadius.circular(8),
               boxShadow: [
                 BoxShadow(
                   color: Colors.black.withOpacity(0.08),
@@ -157,22 +186,18 @@ class _AdminHeaderWidgetState extends State<AdminHeaderWidget> {
                       fontWeight: FontWeight.w700,
                       fontSize: 15,
                     ),
-                    Flexible(
-                      child: CustomTextWidget(
-                        text: DateFormat('EEE, dd MMM yyyy').format(now),
-                        color: widget.isDark
-                            ? AppColors.darkTextPrimary
-                            : AppColors.lightText,
-                        fontSize: 14,
-                        textAlign: TextAlign.right,
-                        overflow: TextOverflow.ellipsis,
-                      ),
+                    CustomTextWidget(
+                      text: DateFormat('EEE, dd MMM yyyy').format(now),
+                      color: widget.isDark
+                          ? AppColors.darkTextPrimary
+                          : AppColors.lightText,
+                      fontSize: 14,
                     ),
                   ],
                 ),
+
                 const SizedBox(height: 8),
 
-                // Time
                 CustomTextWidget(
                   text: DateFormat('hh:mm:ss a').format(now),
                   color: widget.isDark
@@ -181,15 +206,15 @@ class _AdminHeaderWidgetState extends State<AdminHeaderWidget> {
                   fontSize: 16,
                   fontWeight: FontWeight.w500,
                 ),
+
                 const SizedBox(height: 16),
 
-                // Stats Row
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceAround,
                   children: [
-                    _buildStat(totalTeachers.toString(), "Teachers", AppColors.success),
-                    _buildStat(totalStudents.toString(), "Students", AppColors.warning),
-                    _buildStat(totalClasses.toString(), "Classes", AppColors.primary),
+                    _buildStat(totalTeachers.toString(), "Teachers", Colors.green),
+                    _buildStat(totalStudents.toString(), "Students", Colors.orange),
+                    _buildStat(totalClasses.toString(), "Classes", Colors.blue),
                   ],
                 ),
               ],
@@ -200,7 +225,6 @@ class _AdminHeaderWidgetState extends State<AdminHeaderWidget> {
     );
   }
 
-  // 🔹 Helper method for Stats
   Widget _buildStat(String value, String label, Color color) {
     return Column(
       children: [
@@ -214,9 +238,7 @@ class _AdminHeaderWidgetState extends State<AdminHeaderWidget> {
         CustomTextWidget(
           text: label,
           fontSize: 14,
-          color: widget.isDark
-              ? AppColors.darkTextPrimary
-              : AppColors.lightText,
+          color: widget.isDark ? AppColors.darkTextPrimary : AppColors.lightText,
         ),
       ],
     );

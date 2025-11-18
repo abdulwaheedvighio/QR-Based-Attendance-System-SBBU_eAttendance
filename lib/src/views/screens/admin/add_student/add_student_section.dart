@@ -35,31 +35,61 @@ class _AddStudentSectionState extends State<AddStudentSection> {
   String? selectedBatch;
 
   @override
+  @override
   void initState() {
     super.initState();
-    _isLoading = true;
-    Future.microtask(() async {
-      await Provider.of<DepartmentServices>(context, listen: false)
-          .fetchAllDepartments(context);
-      await _fetchSemesters();
+
+    // Defer initial data load until after first frame
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _loadInitialData();
     });
   }
 
-  Future<void> _fetchSemesters() async {
-    final semesterService =
-    Provider.of<SemesterService>(context, listen: false);
-    await semesterService.getAllSemesters(context);
-    setState(() {
-      _isLoading = false;
-      _error = semesterService.errorMessage;
-    });
+  Future<void> _loadInitialData() async {
+    if (!mounted) return;
+    setState(() => _isLoading = true);
+
+    try {
+      // Fetch departments safely
+      final deptService = Provider.of<DepartmentServices>(context, listen: false);
+      await deptService.fetchAllDepartments(context);
+
+      // Fetch semesters safely
+      await _fetchSemesters();
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _error = "Failed to load initial data: $e");
+    } finally {
+      if (!mounted) return;
+      setState(() => _isLoading = false);
+    }
   }
+
+  Future<void> _fetchSemesters() async {
+    try {
+      final semesterService = Provider.of<SemesterService>(context, listen: false);
+      await semesterService.getAllSemesters(context);
+
+      if (!mounted) return;
+      setState(() {
+        _error = semesterService.errorMessage;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _error = "Failed to fetch semesters: $e";
+      });
+    }
+  }
+
 
   Future<void> _pickImage() async {
     final picker = ImagePicker();
     final picked =
     await picker.pickImage(source: ImageSource.gallery, imageQuality: 75);
-    if (picked != null) setState(() => _image = File(picked.path));
+    if (picked != null && mounted) {
+      setState(() => _image = File(picked.path));
+    }
   }
 
   Future<void> _submit() async {
@@ -91,9 +121,10 @@ class _AddStudentSectionState extends State<AddStudentSection> {
         semester: selectedSemester!,
         phoneNumber: phoneController.text.trim(),
         address: addressController.text.trim(),
-        //batch: selectedBatch,
         profileImage: _image,
       );
+
+      if (!mounted) return;
 
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text("✅ Student added successfully!")),
@@ -107,6 +138,7 @@ class _AddStudentSectionState extends State<AddStudentSection> {
         selectedBatch = null;
       });
     } catch (e) {
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text("❌ Error: $e"),
@@ -114,6 +146,7 @@ class _AddStudentSectionState extends State<AddStudentSection> {
         ),
       );
     } finally {
+      if (!mounted) return;
       setState(() => _isLoading = false);
     }
   }
@@ -149,8 +182,7 @@ class _AddStudentSectionState extends State<AddStudentSection> {
                 backgroundColor:
                 isDark ? AppColors.darkCard : Colors.grey[200],
                 backgroundImage: _image != null ? FileImage(_image!) : null,
-                child:
-                _image == null ? const Icon(Iconsax.camera, size: 30) : null,
+                child: _image == null ? const Icon(Iconsax.camera, size: 30) : null,
               ),
             ),
             const SizedBox(height: 20),
@@ -182,8 +214,7 @@ class _AddStudentSectionState extends State<AddStudentSection> {
               hintText: "Select Department",
               isDropdown: true,
               value: selectedDepartmentId,
-              dropdownItems:
-              (deptService.departments ?? []).map((dept) {
+              dropdownItems: (deptService.departments ?? []).map((dept) {
                 return DropdownMenuItem(
                   value: dept.id,
                   child: Text(dept.name),
@@ -199,8 +230,7 @@ class _AddStudentSectionState extends State<AddStudentSection> {
               hintText: "Select Semester",
               isDropdown: true,
               value: selectedSemester,
-              dropdownItems:
-              (semesterService.semesters ?? []).map((sem) {
+              dropdownItems: (semesterService.semesters ?? []).map((sem) {
                 return DropdownMenuItem(
                   value: sem.sId,
                   child: Text(sem.name ?? ""),

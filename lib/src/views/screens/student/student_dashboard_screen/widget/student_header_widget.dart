@@ -7,6 +7,7 @@ import 'package:sbbu_e_attendance/src/model/attendance_model.dart';
 import 'package:sbbu_e_attendance/src/provider/user_detail_provider.dart';
 import 'package:sbbu_e_attendance/src/service/attendance_service.dart';
 import 'package:sbbu_e_attendance/src/utils/constants/colors.dart';
+import 'package:sbbu_e_attendance/src/views/screens/admin/announcement_screen.dart';
 
 class StudentHeaderWidget extends StatefulWidget {
   final bool isDark;
@@ -143,10 +144,15 @@ class _StudentHeaderWidgetState extends State<StudentHeaderWidget> {
                   ),
                 ],
               ),
-              const CircleAvatar(
-                radius: 20,
-                backgroundColor: Colors.white24,
-                child: Icon(Icons.notifications, color: Colors.white),
+              GestureDetector(
+                onTap: (){
+                  Navigator.push(context, MaterialPageRoute(builder: (context)=> AnnouncementListScreen()));
+                },
+                child: const CircleAvatar(
+                  radius: 20,
+                  backgroundColor: Colors.white24,
+                  child: Icon(Icons.notifications, color: Colors.white),
+                ),
               ),
             ],
           ),

@@ -1,9 +1,14 @@
 import 'package:flutter/material.dart';
+import 'package:pdf/pdf.dart';
+import 'package:pdf/widgets.dart' as pw;
+import 'package:printing/printing.dart';
 import 'package:provider/provider.dart';
 import 'package:sbbu_e_attendance/src/common/widgets/custom_text_widget.dart';
 import 'package:sbbu_e_attendance/src/model/attendance_model.dart';
+import 'package:sbbu_e_attendance/src/provider/user_detail_provider.dart';
 import 'package:sbbu_e_attendance/src/service/attendance_service.dart';
 import 'package:sbbu_e_attendance/src/utils/constants/colors.dart';
+import 'package:flutter/services.dart' show rootBundle;
 
 class AttendanceTableScreen extends StatefulWidget {
   const AttendanceTableScreen({super.key});
@@ -23,30 +28,54 @@ class _AttendanceTableScreenState extends State<AttendanceTableScreen>
   int totalAbsent = 0;
   int totalLate = 0;
 
-  // 🔥 NEW: filter variable
-  String _selectedFilter = "all";
+  String _selectedFilter = "all"; // status filter
+  String _selectedSubject = "All Subjects"; // subject filter
 
   @override
   void initState() {
     super.initState();
     _controller = AnimationController(
         vsync: this, duration: const Duration(milliseconds: 600));
-    _fetchAttendance();
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _fetchAttendance();
+    });
+  }
+
+  /// Combined filtered list based on status and subject
+  List<AttendanceModel> get filteredAttendance {
+    return attendanceList.where((record) {
+      final statusMatch =
+          _selectedFilter == "all" || record.status?.toLowerCase() == _selectedFilter;
+      final subjectMatch =
+          _selectedSubject == "All Subjects" || record.subject?.name == _selectedSubject;
+      return statusMatch && subjectMatch;
+    }).toList();
   }
 
   Future<void> _fetchAttendance() async {
     final attendanceService =
     Provider.of<AttendanceService>(context, listen: false);
-    final result = await attendanceService.getAttendance(context: context);
 
-    if (mounted) {
+    try {
+      final result = await attendanceService.getAttendance(context: context);
+
+      if (!mounted) return;
+
       setState(() {
         attendanceList = result;
         _calculateSubjectWiseSummary();
         _calculateOverallStats();
         isLoading = false;
       });
+
       _controller.forward();
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        isLoading = false;
+      });
+      debugPrint("Error fetching attendance: $e");
     }
   }
 
@@ -64,14 +93,13 @@ class _AttendanceTableScreenState extends State<AttendanceTableScreen>
 
     for (var record in attendanceList) {
       final subject = record.subject?.name ?? "Unknown";
-      final status = record.status ?? "";
+      final status = record.status?.toLowerCase() ?? "";
 
       summary.putIfAbsent(subject, () => {"total": 0, "present": 0});
       summary[subject]!["total"] = (summary[subject]!["total"] ?? 0) + 1;
 
-      if (status.toLowerCase() == "present") {
-        summary[subject]!["present"] =
-            (summary[subject]!["present"] ?? 0) + 1;
+      if (status == "present") {
+        summary[subject]!["present"] = (summary[subject]!["present"] ?? 0) + 1;
       }
     }
 
@@ -90,6 +118,122 @@ class _AttendanceTableScreenState extends State<AttendanceTableScreen>
     subjectSummary = result;
   }
 
+  Future<void> _exportPDF() async {
+    final pdf = pw.Document();
+
+    final font = pw.Font.ttf(
+        await rootBundle.load('assets/fonts/Poppins-Medium.ttf'));
+
+    final imageLogo = pw.MemoryImage(
+      (await rootBundle.load('assets/logo/logo-icon.png')).buffer.asUint8List(),
+    );
+
+    final filteredList = filteredAttendance;
+
+    final overallPercentage = subjectSummary.isEmpty
+        ? 0
+        : (subjectSummary.values
+        .map((e) => e["percentage"] as int)
+        .reduce((a, b) => a + b) /
+        subjectSummary.length)
+        .round();
+
+    pdf.addPage(
+      pw.MultiPage(
+        pageFormat: PdfPageFormat.a4,
+        build: (context) => [
+          // Header
+          pw.Row(
+            mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+            children: [
+              pw.Image(imageLogo, height: 80),
+              pw.Expanded(
+                child: pw.Column(
+                  crossAxisAlignment: pw.CrossAxisAlignment.center,
+                  children: [
+                    pw.Text(
+                      "Shaheed Benazir Bhutto University,",
+                      style: pw.TextStyle(
+                          font: font,
+                          fontSize: 18,
+                          fontWeight: pw.FontWeight.bold),
+                    ),
+                    pw.Text(
+                      "Shaheed Benazirabad",
+                      style: pw.TextStyle(font: font, fontSize: 16),
+                    ),
+                    pw.Text(
+                      "Knowledge, Commitment, Leadership",
+                      style: pw.TextStyle(font: font, fontSize: 12),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          pw.SizedBox(height: 20),
+
+          // Overall Stats
+          pw.Text("Overall Attendance: $overallPercentage%",
+              style: pw.TextStyle(font: font, fontSize: 14)),
+          pw.Text("Total Present: $totalPresent",
+              style: pw.TextStyle(font: font, fontSize: 14)),
+          pw.Text("Total Absent: $totalAbsent",
+              style: pw.TextStyle(font: font, fontSize: 14)),
+          pw.Text("Total Late: $totalLate",
+              style: pw.TextStyle(font: font, fontSize: 14)),
+          pw.SizedBox(height: 20),
+
+          // Subject Summary
+          pw.Text("Subject-wise Performance",
+              style: pw.TextStyle(
+                  font: font, fontSize: 18, fontWeight: pw.FontWeight.bold)),
+          pw.SizedBox(height: 10),
+          ...subjectSummary.entries.map((entry) {
+            final data = entry.value;
+            return pw.Text(
+                "${entry.key}: ${data['percentage']}% (${data['present']}/${data['total']})",
+                style: pw.TextStyle(font: font, fontSize: 14));
+          }).toList(),
+          pw.SizedBox(height: 20),
+
+          // Attendance Table
+          pw.Text("Attendance Records",
+              style: pw.TextStyle(
+                  font: font, fontSize: 18, fontWeight: pw.FontWeight.bold)),
+          pw.SizedBox(height: 10),
+          pw.Table.fromTextArray(
+            headers: ["Name", "Roll No", "Subject", "Status", "Date"],
+            data: filteredList
+                .map((record) => [
+              record.student?.studentName ?? "—",
+              record.student?.rollNumber ?? "—",
+              record.subject?.name ?? "—",
+              record.status ?? "—",
+              record.date?.split("T")[0] ?? "—",
+            ])
+                .toList(),
+            cellStyle: pw.TextStyle(font: font, fontSize: 9),
+            headerStyle: pw.TextStyle(
+                font: font, fontSize: 14, fontWeight: pw.FontWeight.bold),
+            headerDecoration: pw.BoxDecoration(color: PdfColors.grey300),
+            cellAlignment: pw.Alignment.centerLeft,
+            headerAlignment: pw.Alignment.center,
+          ),
+        ],
+        footer: (context) => pw.Container(
+          alignment: pw.Alignment.center,
+          child: pw.Text(
+              "Page ${context.pageNumber} of ${context.pagesCount} — Generated by SBBU e-Attendance System — ${DateTime.now().toString().split('.').first}",
+              style: pw.TextStyle(
+                  font: font, fontSize: 10, color: PdfColors.grey600)),
+        ),
+      ),
+    );
+
+    await Printing.layoutPdf(onLayout: (format) => pdf.save());
+  }
+
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
@@ -106,6 +250,8 @@ class _AttendanceTableScreenState extends State<AttendanceTableScreen>
         subjectSummary.length)
         .round();
 
+    final userRole = Provider.of<UserDetailProvider>(context,listen: false).user!.role;
+
     return Scaffold(
       backgroundColor: bgColor,
       appBar: AppBar(
@@ -113,14 +259,17 @@ class _AttendanceTableScreenState extends State<AttendanceTableScreen>
         title: CustomTextWidget(
           text: "Attendance Dashboard",
           fontWeight: FontWeight.bold,
-          //style: TextStyle(fontWeight: FontWeight.bold, fontSize: 20),
         ),
         centerTitle: true,
         backgroundColor: isDark ? AppColors.primaryDark : AppColors.primary,
         actions: [
-          // 🔥 NEW: Refresh icon
+          if (userRole.toLowerCase() == "admin" || userRole.toLowerCase() == "teacher")
+            IconButton(
+            icon: Icon(Icons.picture_as_pdf, color: AppColors.lightCard),
+            onPressed: _exportPDF,
+          ),
           IconButton(
-            icon: Icon(Icons.refresh,color: AppColors.lightCard,),
+            icon: Icon(Icons.refresh, color: AppColors.lightCard),
             onPressed: _fetchAttendance,
           ),
         ],
@@ -144,19 +293,21 @@ class _AttendanceTableScreenState extends State<AttendanceTableScreen>
             child: ListView(
               padding: const EdgeInsets.all(16),
               children: [
-                _buildOverallCard(isDark, textColor, overallPercentage),
-                const SizedBox(height: 16),
+
+                if (userRole.toLowerCase() == "student") // ✅ Only show overall card for students
+                  _buildOverallCard(isDark, textColor, overallPercentage, userRole),
+
+                //_buildOverallCard(isDark, textColor, overallPercentage,userRole),
+                const SizedBox(height: 10),
+                if (userRole.toLowerCase() == "student")
                 _buildStatChips(),
                 const SizedBox(height: 20),
-
                 if (subjectSummary.isNotEmpty)
                   _buildSubjectSummary(isDark, textColor),
-
                 const SizedBox(height: 20),
-
-                // 🔥 NEW: Filter chips for All / Present / Absent
+                _buildSubjectDropdown(),
+                const SizedBox(height: 16),
                 _buildFilterChips(),
-
                 const SizedBox(height: 20),
                 _buildAttendanceTable(isDark, textColor),
               ],
@@ -167,33 +318,25 @@ class _AttendanceTableScreenState extends State<AttendanceTableScreen>
     );
   }
 
-  // 🔥 NEW: Filter chips row
+  /// Status filter chips
   Widget _buildFilterChips() {
+    final filters = ["all", "present", "absent",];
     return Row(
       mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        ChoiceChip(
-          label: const Text("All"),
-          selected: _selectedFilter == "all",
-          onSelected: (_) => setState(() => _selectedFilter = "all"),
-        ),
-        const SizedBox(width: 10),
-        ChoiceChip(
-          label: const Text("Present"),
-          selected: _selectedFilter == "present",
-          onSelected: (_) => setState(() => _selectedFilter = "present"),
-        ),
-        const SizedBox(width: 10),
-        ChoiceChip(
-          label: const Text("Absent"),
-          selected: _selectedFilter == "absent",
-          onSelected: (_) => setState(() => _selectedFilter = "absent"),
-        ),
-      ],
+      children: filters.map((filter) {
+        return Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 5),
+          child: ChoiceChip(
+            label: Text(filter[0].toUpperCase() + filter.substring(1)),
+            selected: _selectedFilter == filter,
+            onSelected: (_) => setState(() => _selectedFilter = filter),
+          ),
+        );
+      }).toList(),
     );
   }
 
-  Widget _buildOverallCard(bool isDark, Color textColor, int overallPercentage) {
+  Widget _buildOverallCard(bool isDark, Color textColor, int overallPercentage, String userRole) {
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
@@ -227,39 +370,31 @@ class _AttendanceTableScreenState extends State<AttendanceTableScreen>
                   backgroundColor: Colors.white24,
                 ),
               ),
-
               CustomTextWidget(
                 text: "$overallPercentage%",
                 color: Colors.white,
                 fontWeight: FontWeight.bold,
                 fontSize: 18,
               ),
-
-              // Text(
-              //   "$overallPercentage%",
-              //   style: const TextStyle(
-              //     color: Colors.white,
-              //     fontWeight: FontWeight.bold,
-              //     fontSize: 18,
-              //   ),
-              // ),
             ],
           ),
           const SizedBox(width: 20),
-          Expanded(
-            child: CustomTextWidget(
-              text:  overallPercentage >= 75
-                  ? "Excellent! Keep it up "
-                  : "Try to attend more classes ",
+          if (userRole.toLowerCase() == "student") // ✅ Only show for students
+            Expanded(
+              child: CustomTextWidget(
+                text: overallPercentage >= 75
+                    ? "Excellent! Keep it up"
+                    : "Try to attend more classes",
                 color: Colors.white,
                 fontSize: 15,
                 fontWeight: FontWeight.w600,
+              ),
             ),
-          )
         ],
       ),
     );
   }
+
 
   Widget _buildStatChips() {
     return Row(
@@ -267,7 +402,6 @@ class _AttendanceTableScreenState extends State<AttendanceTableScreen>
       children: [
         _buildChip("Present", totalPresent, Colors.green),
         _buildChip("Absent", totalAbsent, Colors.red),
-
       ],
     );
   }
@@ -277,8 +411,10 @@ class _AttendanceTableScreenState extends State<AttendanceTableScreen>
       backgroundColor: color.withOpacity(0.1),
       avatar: CircleAvatar(backgroundColor: color, radius: 6),
       label: CustomTextWidget(
-        text:  "$label: $count",
-            color: color, fontWeight: FontWeight.bold, fontSize: 14),
+          text: "$label: $count",
+          color: color,
+          fontWeight: FontWeight.bold,
+          fontSize: 14),
     );
   }
 
@@ -290,8 +426,7 @@ class _AttendanceTableScreenState extends State<AttendanceTableScreen>
           text: "Subject-wise Performance",
           fontWeight: FontWeight.bold,
           fontSize: 18,
-          color:
-          isDark ? AppColors.darkTextPrimary : AppColors.lightTextPrimary,
+          color: textColor,
         ),
         const SizedBox(height: 10),
         ...subjectSummary.entries.map((entry) {
@@ -304,11 +439,10 @@ class _AttendanceTableScreenState extends State<AttendanceTableScreen>
 
           return Container(
             margin: const EdgeInsets.only(bottom: 12),
-            padding: const EdgeInsets.all(14),
+            padding: const EdgeInsets.all(10),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(12),
-              color:
-              isDark ? AppColors.primaryDark : AppColors.lightBackground,
+              color: isDark ? AppColors.primaryDark : AppColors.lightBackground,
               boxShadow: [
                 BoxShadow(
                   color: Colors.black12,
@@ -359,21 +493,17 @@ class _AttendanceTableScreenState extends State<AttendanceTableScreen>
   }
 
   Widget _buildAttendanceTable(bool isDark, Color textColor) {
-    // 🔥 Apply filter before showing data
-    final filteredList = attendanceList.where((record) {
-      if (_selectedFilter == "all") return true;
-      return record.status?.toLowerCase() == _selectedFilter;
-    }).toList();
+    final filteredList = this.filteredAttendance;
 
     return Container(
-      padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.all(3),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(12),
       ),
       child: SingleChildScrollView(
         scrollDirection: Axis.horizontal,
         child: DataTable(
-          headingRowColor: WidgetStateProperty.all(
+          headingRowColor: MaterialStateProperty.all(
             isDark
                 ? AppColors.primaryDark.withOpacity(0.9)
                 : AppColors.primary.withOpacity(0.9),
@@ -385,11 +515,21 @@ class _AttendanceTableScreenState extends State<AttendanceTableScreen>
           ),
           dataRowHeight: 60,
           columns: const [
-            DataColumn(label: CustomTextWidget(text: "Name",fontWeight: FontWeight.bold,)),
-            DataColumn(label: CustomTextWidget(text: "Roll No",fontWeight: FontWeight.bold)),
-            DataColumn(label: CustomTextWidget(text: "Subject",fontWeight: FontWeight.bold)),
-            DataColumn(label: CustomTextWidget(text: "Status",fontWeight: FontWeight.bold)),
-            DataColumn(label: CustomTextWidget(text: "Date",fontWeight: FontWeight.bold)),
+            DataColumn(
+                label:
+                CustomTextWidget(text: "Name", fontWeight: FontWeight.bold)),
+            DataColumn(
+                label: CustomTextWidget(
+                    text: "Roll No", fontWeight: FontWeight.bold)),
+            DataColumn(
+                label: CustomTextWidget(
+                    text: "Subject", fontWeight: FontWeight.bold)),
+            DataColumn(
+                label: CustomTextWidget(
+                    text: "Status", fontWeight: FontWeight.bold)),
+            DataColumn(
+                label: CustomTextWidget(
+                    text: "Date", fontWeight: FontWeight.bold)),
           ],
           rows: filteredList.map((record) {
             final status = record.status?.toLowerCase() ?? "—";
@@ -408,7 +548,7 @@ class _AttendanceTableScreenState extends State<AttendanceTableScreen>
                 : Colors.blueAccent.withOpacity(0.08));
 
             return DataRow(
-              color: WidgetStateProperty.all(rowColor),
+              color: MaterialStateProperty.all(rowColor),
               cells: [
                 DataCell(CustomTextWidget(
                   text: record.student?.studentName ?? "—",
@@ -424,8 +564,8 @@ class _AttendanceTableScreenState extends State<AttendanceTableScreen>
                 )),
                 DataCell(Text(
                   record.status ?? "—",
-                  style: TextStyle(
-                      color: statusColor, fontWeight: FontWeight.bold),
+                  style:
+                  TextStyle(color: statusColor, fontWeight: FontWeight.bold),
                 )),
                 DataCell(CustomTextWidget(
                   text: record.date?.split("T")[0] ?? "—",
@@ -438,4 +578,45 @@ class _AttendanceTableScreenState extends State<AttendanceTableScreen>
       ),
     );
   }
+
+  /// Subject dropdown filter
+  Widget _buildSubjectDropdown() {
+    final subjects = ["All Subjects", ...subjectSummary.keys];
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      child: DropdownButtonFormField<String>(
+        value: _selectedSubject,
+        items: subjects.map((subject) {
+          return DropdownMenuItem(
+            value: subject,
+            child: Text(
+              subject,
+              style: const TextStyle(color: Colors.white),
+            ),
+          );
+        }).toList(),
+        onChanged: (val) {
+          if (val != null) {
+            setState(() {
+              _selectedSubject = val;
+            });
+          }
+        },
+        decoration: InputDecoration(
+          hintText: "Select Subject",
+          hintStyle: const TextStyle(color: Colors.white70),
+          filled: true,
+          fillColor: AppColors.darkCard, // your custom background color
+          border: InputBorder.none, // removes outline/border
+          contentPadding:
+          const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        ),
+        dropdownColor: AppColors.darkCard, // dropdown menu background
+        style: const TextStyle(color: Colors.white),
+        iconEnabledColor: Colors.white, // dropdown arrow color
+      ),
+    );
+  }
+
 }

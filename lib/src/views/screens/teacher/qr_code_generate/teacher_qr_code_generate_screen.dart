@@ -12,7 +12,7 @@ import 'package:sbbu_e_attendance/src/service/subjects_service.dart';
 import 'package:sbbu_e_attendance/src/utils/constants/colors.dart';
 
 class QRCodeGeneratorScreen extends StatefulWidget {
-  static const String routeName = "/QRGeneratorScreen";
+  static const routeName = "/QRCodeGeneratorScreen";
   const QRCodeGeneratorScreen({super.key});
 
   @override
@@ -24,6 +24,7 @@ class _QRCodeGeneratorScreenState extends State<QRCodeGeneratorScreen> {
   String? selectedSection;
   String? selectedTime;
   String? qrImageBase64;
+
 
   final ValueNotifier<int> remainingSecondsNotifier = ValueNotifier(0);
   Timer? _timer;
@@ -49,8 +50,8 @@ class _QRCodeGeneratorScreenState extends State<QRCodeGeneratorScreen> {
   }
 
   final List<String> classes = ["BS-IT", "BSCS", "BBA", "BSSE", "MBA"];
-  final List<String> sections = ["A", "B", "C"];
-  final List<String> times = ["09:00 AM", "11:00 AM", "02:00 PM"];
+  final List<String> sections = ["A", "B"];
+  final List<String> times = ["09:00 to 10:00 AM", "10:00 to 11:00 AM", "11:00 to 12:00 PM", "Break 12:00 to 01:00 PM","01:00 to 02:00 PM","02:00 to 03:00 PM"];
 
   bool isGenerating = false;
 
@@ -121,17 +122,21 @@ class _QRCodeGeneratorScreenState extends State<QRCodeGeneratorScreen> {
     setState(() => isGenerating = true);
 
     try {
+      // ✅ Get teacher's location
       final position = await _getCurrentLocation();
+      debugPrint("Teacher Position: ${position.latitude}, ${position.longitude}");
+
       final attendanceService =
       Provider.of<AttendanceService>(context, listen: false);
 
+      // ✅ Pass teacher coordinates
       final response = await attendanceService.generateQrAttendance(
         context: context,
         title: "${selectedClass!}-${selectedSection!} ($selectedTime)",
-        subjectId: _selectedSubjectId!, // ✅ send subject to backend
+        subjectId: _selectedSubjectId!,
         latitude: position.latitude,
         longitude: position.longitude,
-        radiusMeters: 50,
+        radiusMeters: 40,
       );
 
       if (response != null && response["success"] == true) {
@@ -147,6 +152,7 @@ class _QRCodeGeneratorScreenState extends State<QRCodeGeneratorScreen> {
       if (mounted) setState(() => isGenerating = false);
     }
   }
+
 
   @override
   void dispose() {
@@ -181,21 +187,24 @@ class _QRCodeGeneratorScreenState extends State<QRCodeGeneratorScreen> {
         child: Column(
           children: [
             // 🔹 SUBJECT DROPDOWN
-            CustomTextFormFieldWidget(
-              hintText: "Select Subject",
-              isDropdown: true,
-              items: _subjects.map((s) => s.name ?? "Unknown").toList(),
-              value: _selectedSubjectId != null
-                  ? _subjects
-                  .firstWhere((s) => s.sId == _selectedSubjectId)
-                  .name
-                  : null,
-              onChanged: (val) {
-                final selected = _subjects.firstWhere(
-                        (s) => s.name == val,
-                    orElse: () => _subjects.first);
-                setState(() => _selectedSubjectId = selected.sId);
-              },
+            SizedBox(
+              width: double.infinity,
+              child: CustomTextFormFieldWidget(
+                hintText: "Select Subject",
+                isDropdown: true,
+                items: _subjects.map((s) => s.name ?? "Unknown").toList(),
+                value: _selectedSubjectId != null
+                    ? _subjects
+                    .firstWhere((s) => s.sId == _selectedSubjectId)
+                    .name
+                    : null,
+                onChanged: (val) {
+                  final selected = _subjects.firstWhere(
+                          (s) => s.name == val,
+                      orElse: () => _subjects.first);
+                  setState(() => _selectedSubjectId = selected.sId);
+                },
+              ),
             ),
             const SizedBox(height: 12),
 

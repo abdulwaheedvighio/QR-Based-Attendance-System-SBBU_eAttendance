@@ -1,10 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:iconsax/iconsax.dart';
 import 'package:sbbu_e_attendance/src/utils/constants/colors.dart';
-import 'package:sbbu_e_attendance/src/views/screens/admin/add_teacher/TeacherListSection.dart';
 import 'package:sbbu_e_attendance/src/views/screens/teacher/teacher_dashboard_screen/teacher_dashboard_screen.dart';
 import 'package:sbbu_e_attendance/src/views/screens/teacher/teacher_profile_screen/teacher_profile_screen.dart';
-
 
 class TeacherRootScreen extends StatefulWidget {
   static const routeName = "/TeacherRootScreen";
@@ -16,23 +14,13 @@ class TeacherRootScreen extends StatefulWidget {
 }
 
 class _TeacherRootScreenState extends State<TeacherRootScreen> {
-  int _selectedIndex = 0;
+  int _currentIndex = 0;
 
-  // Screens for each tab
   final List<Widget> _screens = const [
-    TeacherDashboardScreen(), // Dashboard
-    //QRGeneratorScreen(),
-    TeacherListSection(),
+    TeacherDashboardScreen(),
+    Center(child: Text("Attendance", style: TextStyle(fontSize: 20))),
     TeacherProfileScreen(),
-
   ];
-
-  // Handle navigation tap
-  void _onItemTapped(int index) {
-    setState(() {
-      _selectedIndex = index;
-    });
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -41,53 +29,34 @@ class _TeacherRootScreenState extends State<TeacherRootScreen> {
     return Scaffold(
       backgroundColor:
       isDark ? AppColors.darkBackground : AppColors.lightBackground,
-
-      body: _screens[_selectedIndex],
-
+      body: _screens[_currentIndex],
       bottomNavigationBar: BottomNavigationBar(
-        currentIndex: _selectedIndex,
-        onTap: _onItemTapped,
-        type: BottomNavigationBarType.fixed,
-        backgroundColor: isDark ? AppColors.darkCard : AppColors.lightCard,
-
-        // 🔹 Active / Inactive colors
+        currentIndex: _currentIndex,
+        onTap: (index) => setState(() => _currentIndex = index),
+        backgroundColor:
+        isDark ? AppColors.darkCard : AppColors.lightCard,
         selectedItemColor: AppColors.primary,
-        unselectedItemColor: isDark ? AppColors.darkTextPrimary :  AppColors.lightTextPrimary,
-
-        // 🔹 Show labels for both
-        showUnselectedLabels: true,
-
-        // 🔹 Label styles
-        selectedLabelStyle: const TextStyle(
-          fontSize: 10,
-          fontWeight: FontWeight.w500,
-          color: AppColors.primary,
-        ),
-        unselectedLabelStyle: const TextStyle(
-          fontSize: 10,
-          fontWeight: FontWeight.w500,
-          color: AppColors.primary,
-        ),
-
+        unselectedItemColor:
+        isDark ? AppColors.lightCard : AppColors.darkCard,
+        showSelectedLabels: false, // 🔥 no title
+        showUnselectedLabels: false, // 🔥 no title
+        elevation: 8,
+        type: BottomNavigationBarType.fixed,
         items: const [
           BottomNavigationBarItem(
             icon: Icon(Iconsax.category),
-            activeIcon: Icon(Iconsax.category, color: AppColors.primary),
-            label: "Dashboard",
+            label: '',
           ),
           BottomNavigationBarItem(
             icon: Icon(Iconsax.scan),
-            activeIcon: Icon(Iconsax.scan, color: AppColors.primary),
-            label: "Attendance",
+            label: '',
           ),
           BottomNavigationBarItem(
             icon: Icon(Iconsax.user),
-            activeIcon: Icon(Iconsax.user, color: AppColors.primary),
-            label: "Profile",
+            label: '',
           ),
         ],
       ),
-
     );
   }
 }

@@ -25,7 +25,6 @@ class _LoginScreenState extends State<LoginScreen> {
       body: Padding(
         padding: const EdgeInsets.all(USizes.defaultSpace),
         child: Column(
-
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             LoginUIHeader(),

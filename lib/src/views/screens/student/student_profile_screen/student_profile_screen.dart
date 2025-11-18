@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import 'package:sbbu_e_attendance/src/common/widgets/custom_text_widget.dart';
+import 'package:sbbu_e_attendance/src/provider/user_detail_provider.dart';
 import 'package:sbbu_e_attendance/src/utils/constants/colors.dart';
 
 class StudentProfileScreen extends StatefulWidget {
@@ -26,7 +28,7 @@ class _StudentProfileScreenState extends State<StudentProfileScreen> {
     const int courses = 5;
 
     final isDark = Theme.of(context).brightness == Brightness.dark;
-
+    final userDetailProvider = Provider.of<UserDetailProvider>(context,listen: false);
     return Scaffold(
       backgroundColor:
       isDark ? AppColors.darkBackground : AppColors.lightBackground,
@@ -57,11 +59,11 @@ class _StudentProfileScreenState extends State<StudentProfileScreen> {
               children: [
                 CircleAvatar(
                   radius: 65,
-                  backgroundImage: NetworkImage(profileImage),
+                  backgroundImage: NetworkImage(userDetailProvider.user!.profileImage ?? ""),
                 ),
                 const SizedBox(height: 14),
                 CustomTextWidget(
-                  text: name,
+                  text: userDetailProvider.user!.name,
                   fontSize: 20,
                   fontWeight: FontWeight.w700,
                   color:
@@ -69,13 +71,13 @@ class _StudentProfileScreenState extends State<StudentProfileScreen> {
                 ),
                 const SizedBox(height: 6),
                 CustomTextWidget(
-                  text: "Roll No: $rollNumber",
+                  text: "Roll No: ${userDetailProvider.user!.rollNumber}",
                   color: Colors.grey,
                   fontSize: 15,
                 ),
                 const SizedBox(height: 6),
                 CustomTextWidget(
-                  text: email,
+                  text: userDetailProvider.user!.email,
                   color: Colors.grey,
                   fontSize: 14,
                 ),
@@ -119,7 +121,7 @@ class _StudentProfileScreenState extends State<StudentProfileScreen> {
               title: "Academic Info",
               isDark: isDark,
               children: [
-                _buildInfoTile(Icons.school, "Program", program, isDark),
+                _buildInfoTile(Icons.school, "Program", userDetailProvider.user!.department ?? "Unknown", isDark),
                 _buildInfoTile(Icons.book, "Department", department, isDark),
                 _buildInfoTile(
                     Icons.class_, "Semester & Section", semester, isDark),
@@ -131,8 +133,8 @@ class _StudentProfileScreenState extends State<StudentProfileScreen> {
               title: "Contact Info",
               isDark: isDark,
               children: [
-                _buildInfoTile(Icons.email, "Email", email, isDark),
-                _buildInfoTile(Icons.phone, "Phone", phone, isDark),
+                _buildInfoTile(Icons.email, "Email", userDetailProvider.user!.email, isDark),
+                _buildInfoTile(Icons.phone, "Phone", userDetailProvider.user!.phoneNumber ?? "Unknown", isDark),
                 _buildInfoTile(Icons.credit_card, "CNIC", cnic, isDark),
               ],
             ),

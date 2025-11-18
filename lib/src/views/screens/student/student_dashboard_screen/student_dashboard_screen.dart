@@ -4,7 +4,7 @@ import 'package:intl/intl.dart';
 import 'package:sbbu_e_attendance/src/common/widgets/custom_text_widget.dart';
 import 'package:sbbu_e_attendance/src/utils/constants/colors.dart';
 import 'package:sbbu_e_attendance/src/views/screens/student/attendance_screen/attendance_screen.dart';
-import 'package:sbbu_e_attendance/src/views/screens/student/chat/teacher_list_screen.dart';
+import 'package:sbbu_e_attendance/src/views/screens/student/chat_screens/teacher_list_screen.dart';
 import 'package:sbbu_e_attendance/src/views/screens/student/qr_code_scanner_screen/qr_code_scanner_screen.dart';
 import 'package:sbbu_e_attendance/src/views/screens/student/student_attendance_history/student_attendance_history_screen.dart';
 import 'package:sbbu_e_attendance/src/views/screens/student/student_dashboard_screen/widget/student_header_widget.dart';
@@ -77,7 +77,8 @@ class _StudentDashboardScreenState extends State<StudentDashboardScreen> {
                       icon: Icons.chat,
                       label: "Chat",
                       onTab: () {
-                        Navigator.pushNamed(context, TeacherListScreen.routeName);
+                        Navigator.push(context, MaterialPageRoute(builder: (context)=> TeacherListScreen()));
+                        //Navigator.pushNamed(context, TeacherListScreen.routeName);
                       },
                     ),
                   ),
@@ -88,6 +89,7 @@ class _StudentDashboardScreenState extends State<StudentDashboardScreen> {
                       icon: Icons.history,
                       label: "History",
                       onTab: () {
+
                         Navigator.pushNamed(context, StudentAttendanceHistoryScreen.routeName);
                       },
                     ),
@@ -99,7 +101,8 @@ class _StudentDashboardScreenState extends State<StudentDashboardScreen> {
                       icon: Icons.qr_code_scanner,
                       label: "Scan",
                       onTab: () {
-                        Navigator.pushNamed(context, QRCodeScannerScreen.routeName);
+                        Navigator.push(context, MaterialPageRoute(builder: (context)=> QRCodeScannerScreen()));
+                       // Navigator.pushNamed(context, QRCodeScannerScreen.routeName);
                         // Get.to(() => QRCodeScannerScreen());
                       },
                     ),

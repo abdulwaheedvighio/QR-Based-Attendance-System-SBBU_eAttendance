@@ -96,6 +96,7 @@ class CustomTextFormFieldWidget extends StatelessWidget {
 
       return DropdownButtonFormField<String>(
         value: safeValue,
+        isExpanded: true,
         hint: Text(
           hintText,
           style: textStyle ??

@@ -3,6 +3,7 @@ class AttendanceModel {
   final StudentData? student;
   final TeacherData? teacher;
   final SubjectData? subject;
+  final SemesterData? semester; // ✅ Add this
   final String? name;
   final String? rollNumber;
   final String? department;
@@ -11,13 +12,15 @@ class AttendanceModel {
   final String? time;
   final String? remarks;
   final String? selfieImageUrl;
-  final String? qrCodeToken; // ✅ NEW FIELD ADDED
+  final String? qrCodeToken;
+  final double? percentage;
 
   AttendanceModel({
     this.id,
     this.student,
     this.teacher,
     this.subject,
+    this.semester, // ✅ include in constructor
     this.name,
     this.rollNumber,
     this.department,
@@ -26,7 +29,8 @@ class AttendanceModel {
     this.time,
     this.remarks,
     this.selfieImageUrl,
-    this.qrCodeToken, // ✅ include in constructor
+    this.qrCodeToken,
+    this.percentage,
   });
 
   factory AttendanceModel.fromJson(Map<String, dynamic> json) {
@@ -38,15 +42,15 @@ class AttendanceModel {
       teacher: json['teacher'] != null
           ? TeacherData.fromJson(json['teacher'])
           : null,
-
-      // ✅ Handle subject object or fallback
       subject: json['subject'] is Map
           ? SubjectData.fromJson(json['subject'])
           : SubjectData(
         id: json['subject'],
         name: json['subjectName'],
       ),
-
+      semester: json['semester'] != null // ✅ Parse semester
+          ? SemesterData.fromJson(json['semester'])
+          : null,
       name: json['name'] ?? json['studentName'],
       rollNumber: json['rollNumber'],
       department: json['department'],
@@ -55,7 +59,10 @@ class AttendanceModel {
       time: json['time'],
       remarks: json['remarks'],
       selfieImageUrl: json['selfieImageUrl'],
-      qrCodeToken: json['qrCodeToken'], // ✅ parse from API
+      qrCodeToken: json['qrCodeToken'],
+      percentage: json['percentage'] != null
+          ? (json['percentage'] as num).toDouble()
+          : null,
     );
   }
 }
@@ -106,6 +113,25 @@ class SubjectData {
       id: json['_id'] ?? json['id'],
       title: json['title'],
       name: json['name'] ?? json['subjectName'], // ✅ fallback support
+    );
+  }
+}
+
+
+class SemesterData {
+  final String? id;
+  final String? name;
+  final int? number;
+  final String? title;
+
+  SemesterData({this.id, this.name, this.number, this.title});
+
+  factory SemesterData.fromJson(Map<String, dynamic> json) {
+    return SemesterData(
+      id: json['_id'],
+      name: json['name'],
+      number: json['number'],
+      title: json['title'],
     );
   }
 }

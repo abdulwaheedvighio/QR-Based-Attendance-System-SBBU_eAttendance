@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:iconsax/iconsax.dart';
 import 'package:sbbu_e_attendance/src/utils/constants/colors.dart';
+import 'package:sbbu_e_attendance/src/views/screens/student/attendance_screen/attendance_screen.dart';
 import 'package:sbbu_e_attendance/src/views/screens/student/student_dashboard_screen/student_dashboard_screen.dart';
-import 'package:sbbu_e_attendance/src/views/screens/student/student_profile_screen/student_profile_screen.dart' show StudentProfileScreen;
-
+import 'package:sbbu_e_attendance/src/views/screens/student/student_profile_screen/student_profile_screen.dart';
 
 class StudentRootScreen extends StatefulWidget {
   static const routeName = "/StudentRootScreen";
@@ -15,24 +15,14 @@ class StudentRootScreen extends StatefulWidget {
 }
 
 class _StudentRootScreenState extends State<StudentRootScreen> {
-  int _selectedIndex = 0;
+  int _currentIndex = 0;
 
-  // Screens for each tab
-  final List<Widget> _screens = [
-    StudentDashboardScreen(),// Home
-    const Center(child: Text("QR Scanner Screen")), // Attendance scanner
-    const Center(child: Text("Attendance Record Screen")), // Student attendance
-    const Center(child: Text("Notifications Screen")), // Alerts & updates
-    StudentProfileScreen(), // Alerts & updates
-
+  final List<Widget> _screens = const [
+    StudentDashboardScreen(),
+    AttendanceTableScreen(),
+    Center(child: Text("Notifications Screen")),
+    StudentProfileScreen(),
   ];
-
-  // Handle navigation tap
-  void _onItemTapped(int index) {
-    setState(() {
-      _selectedIndex = index;
-    });
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -41,44 +31,23 @@ class _StudentRootScreenState extends State<StudentRootScreen> {
     return Scaffold(
       backgroundColor:
       isDark ? AppColors.darkBackground : AppColors.lightBackground,
-
-      body: _screens[_selectedIndex],
-
+      body: _screens[_currentIndex],
       bottomNavigationBar: BottomNavigationBar(
-        currentIndex: _selectedIndex,
-        onTap: _onItemTapped,
-        type: BottomNavigationBarType.fixed,
+        currentIndex: _currentIndex,
+        onTap: (index) => setState(() => _currentIndex = index),
         backgroundColor: isDark ? AppColors.darkCard : AppColors.lightCard,
-        selectedItemColor: Theme.of(context).colorScheme.primary,
-        unselectedItemColor: Theme.of(context).colorScheme.onSurface,
-        showUnselectedLabels: true,
-
+        selectedItemColor: AppColors.primary,
+        unselectedItemColor:
+        isDark ? AppColors.lightCard : AppColors.darkCard,
+        showSelectedLabels: false,
+        showUnselectedLabels: false,
+        type: BottomNavigationBarType.fixed,
+        elevation: 10,
         items: const [
-          BottomNavigationBarItem(
-            icon: Icon(Iconsax.home),
-            activeIcon: Icon(Iconsax.home_15,color: AppColors.primary,), // filled version
-            label: "Home",
-          ),
-          BottomNavigationBarItem(
-            icon: Icon(Iconsax.scan), // qr code scanner
-            activeIcon: Icon(Iconsax.scan_barcode),
-            label: "QR",
-          ),
-          BottomNavigationBarItem(
-            icon: Icon(Iconsax.tick_circle),
-            activeIcon: Icon(Iconsax.tick_circle5),
-            label: "Attendance",
-          ),
-          BottomNavigationBarItem(
-            icon: Icon(Iconsax.notification),
-            activeIcon: Icon(Iconsax.notification5),
-            label: "Alerts",
-          ),
-          BottomNavigationBarItem(
-            icon: Icon(Iconsax.user),
-            activeIcon: Icon(Iconsax.user),
-            label: "Profile",
-          ),
+          BottomNavigationBarItem(icon: Icon(Iconsax.home), label: ''),
+          BottomNavigationBarItem(icon: Icon(Iconsax.tick_circle), label: ''),
+          BottomNavigationBarItem(icon: Icon(Iconsax.notification), label: ''),
+          BottomNavigationBarItem(icon: Icon(Iconsax.user), label: ''),
         ],
       ),
     );

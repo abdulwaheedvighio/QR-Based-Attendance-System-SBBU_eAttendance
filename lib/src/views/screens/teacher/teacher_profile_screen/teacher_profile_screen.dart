@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import 'package:sbbu_e_attendance/src/common/widgets/custom_text_widget.dart';
+import 'package:sbbu_e_attendance/src/provider/user_detail_provider.dart';
 import 'package:sbbu_e_attendance/src/utils/constants/colors.dart';
 
 class TeacherProfileScreen extends StatefulWidget {
@@ -23,7 +25,7 @@ class _TeacherProfileScreenState extends State<TeacherProfileScreen> {
     "facultyMember": "Computer Science & IT",
     "cnic": "42101-8765432-1",
     "profileImage":
-    "https://res.cloudinary.com/drnuhbjsk/image/upload/v1758736686/Students/qzllipoxqzair19ooovz.jpg",
+    "https://cdn-icons-png.flaticon.com/512/3675/3675805.png",
     "about":
     "A passionate educator and researcher with over 12 years of teaching experience in AI and emerging technologies. Dedicated to empowering students with practical knowledge and innovation-driven learning."
   };
@@ -31,7 +33,7 @@ class _TeacherProfileScreenState extends State<TeacherProfileScreen> {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-
+    final userDetailProvider = Provider.of<UserDetailProvider>(context);
     return Scaffold(
       backgroundColor:
       isDark ? AppColors.darkBackground : AppColors.lightBackground,
@@ -42,6 +44,7 @@ class _TeacherProfileScreenState extends State<TeacherProfileScreen> {
           fontSize: 18,
           fontWeight: FontWeight.w600,
         ),
+        automaticallyImplyLeading: false,
         centerTitle: true,
         elevation: 0,
         backgroundColor: Colors.transparent,
@@ -62,11 +65,14 @@ class _TeacherProfileScreenState extends State<TeacherProfileScreen> {
               children: [
                 CircleAvatar(
                   radius: 65,
-                  backgroundImage: NetworkImage(dummyData["profileImage"]),
+                  backgroundImage:
+                  NetworkImage(
+                      userDetailProvider.user!.profileImage
+                          ?? dummyData['profileImage']),
                 ),
                 const SizedBox(height: 14),
                 CustomTextWidget(
-                  text: dummyData["name"],
+                  text: userDetailProvider.user!.name ?? "Unknown",
                   fontSize: 20,
                   fontWeight: FontWeight.w700,
                   color: isDark
@@ -75,7 +81,7 @@ class _TeacherProfileScreenState extends State<TeacherProfileScreen> {
                 ),
                 const SizedBox(height: 6),
                 CustomTextWidget(
-                  text: dummyData["email"],
+                  text: userDetailProvider.user!.email ?? "unknown@gmail.com",
                   color: Colors.grey,
                   fontSize: 14,
                 ),
@@ -122,13 +128,13 @@ class _TeacherProfileScreenState extends State<TeacherProfileScreen> {
                 _buildInfoTile(
                   Icons.school,
                   "Qualification",
-                  dummyData["qualification"],
+                  userDetailProvider.user!.qualification ?? "Unknown",
                   isDark,
                 ),
                 _buildInfoTile(
                   Icons.work,
                   "Faculty",
-                  "Faculty of ${dummyData["facultyMember"]}",
+                  "Faculty of ${userDetailProvider.user!.facultyMember ?? "Unknown"}",
                   isDark,
                 ),
               ],
@@ -142,7 +148,8 @@ class _TeacherProfileScreenState extends State<TeacherProfileScreen> {
                 _buildInfoTile(
                   Icons.book_outlined,
                   "Subjects",
-                  dummyData["subjects"].join(", "),
+                  userDetailProvider.user?.subjects!.join("\n ") ?? "",
+                  //dummyData["subjects"].join(", "),
                   isDark,
                 ),
               ],
@@ -156,13 +163,13 @@ class _TeacherProfileScreenState extends State<TeacherProfileScreen> {
                 _buildInfoTile(
                   Icons.email,
                   "Email",
-                  dummyData["email"],
+                  userDetailProvider.user!.email ?? "unknownemail@gmail.com",
                   isDark,
                 ),
                 _buildInfoTile(
                   Icons.phone,
                   "Phone",
-                  dummyData["phone"],
+                  userDetailProvider.user!.phoneNumber ?? "Unknown Number",
                   isDark,
                 ),
                 _buildInfoTile(

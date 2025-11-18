@@ -172,14 +172,14 @@ class AuthService extends ChangeNotifier {
   // ===================================================
   // ✅ Get All Teachers (Admin)
   // ===================================================
-  Future<void> getAllTeachers(BuildContext context) async {
+  Future<TeacherModel?> getAllTeachers(BuildContext context) async {
     try {
       final userProvider = Provider.of<UserDetailProvider>(context, listen: false);
       final token = userProvider.token;
 
       if (token == null || token.isEmpty) {
         _showError(context, "Unauthorized: Missing token");
-        return;
+        return null;
       }
 
       final response = await http.get(
@@ -191,13 +191,18 @@ class AuthService extends ChangeNotifier {
         final data = jsonDecode(response.body);
         final teacherModel = TeacherModel.fromJson(data);
 
+        // Store in your local list if you want to reuse later
         teacher = teacherModel.teachers ?? [];
         notifyListeners();
+
+        return teacherModel; // ✅ return the model for your screen
       } else {
         _showError(context, "❌ Failed to fetch teachers");
+        return null;
       }
     } catch (e) {
       _showError(context, "Error fetching teachers: $e");
+      return null;
     }
   }
 
